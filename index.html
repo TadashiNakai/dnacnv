@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNACNV — DNA Sequence Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1f2937;
+    --border: #30363d;
+    --accent: #58d68d;
+    --accent2: #3498db;
+    --accent3: #e74c3c;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --dna-a: #58d68d;
+    --dna-t: #e74c3c;
+    --dna-g: #f39c12;
+    --dna-c: #3498db;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .header {
+    max-width: 900px;
+    margin: 0 auto 2.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+  }
+
+  .header h1 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: inline-block;
+    margin-bottom: 0.3rem;
+  }
+
+  .header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 900px;
+    margin: 0 auto 1.5rem;
+  }
+
+  .card-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    padding: 1rem;
+    resize: vertical;
+    min-height: 160px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+
+  .option-group {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+  .option-group-title {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.8rem;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: var(--text);
+    padding: 0.25rem 0;
+    user-select: none;
+    transition: color 0.15s;
+  }
+  label:hover { color: var(--accent); }
+
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--accent);
+    width: 14px; height: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .indent { padding-left: 1.5rem; }
+
+  .btn-analyze {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto 2rem;
+    padding: 0.9rem 2rem;
+    background: linear-gradient(135deg, var(--accent), #27ae60);
+    color: #0d1117;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-analyze:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-analyze:active { transform: translateY(0); }
+
+  #output-section { max-width: 900px; margin: 0 auto; display: none; }
+
+  .result-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 1.2rem;
+    overflow: hidden;
+  }
+
+  .result-header {
+    padding: 0.7rem 1.2rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .result-header .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  pre.result-pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.7;
+    padding: 1.2rem;
+    overflow-x: auto;
+    white-space: pre;
+    color: var(--text);
+  }
+
+  .codon-table {
+    padding: 1rem 1.2rem;
+    overflow-x: auto;
+  }
+
+  table.ctable {
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    width: 100%;
+  }
+  table.ctable th {
+    background: var(--surface2);
+    color: var(--muted);
+    font-weight: 600;
+    padding: 0.4rem 0.6rem;
+    text-align: center;
+    border: 1px solid var(--border);
+    letter-spacing: 0.05em;
+  }
+  table.ctable td {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--border);
+    text-align: right;
+    font-size: 0.72rem;
+  }
+  table.ctable td.codon { text-align: left; font-weight: 600; }
+  table.ctable td.aa { text-align: center; color: var(--accent2); }
+  table.ctable tr:hover td { background: rgba(88,214,141,0.05); }
+  table.ctable td.stop { color: var(--accent3); }
+
+  .error-msg {
+    background: rgba(231,76,60,0.12);
+    border: 1px solid var(--accent3);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    color: var(--accent3);
+    font-size: 0.88rem;
+    max-width: 900px;
+    margin: 0 auto 1rem;
+  }
+
+  .footer {
+    max-width: 900px;
+    margin: 2rem auto 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  /* Highlight DNA bases */
+  .b-a { color: var(--dna-a); }
+  .b-t { color: var(--dna-t); }
+  .b-g { color: var(--dna-g); }
+  .b-c { color: var(--dna-c); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>DNACNV</h1>
+  <p>DNA sequence analysis &mdash; translate, codon usage, multi-frame</p>
+</div>
+
+<div class="card">
+  <div class="card-title">Input Sequence (FASTA or plain DNA/RNA)</div>
+  <textarea id="sequence" placeholder=">My sequence&#10;ATGAAAGCAATTTTCGTACTGAAAGGTTTTGTTGGTTTTCTTGCATTTTTGCTTGCTTTT..."></textarea>
+</div>
+
+<div class="card">
+  <div class="card-title">Analysis Options</div>
+  <div class="options-grid">
+
+    <div class="option-group">
+      <div class="option-group-title">Translation</div>
+      <label><input type="checkbox" id="dna2aa" checked> Convert DNA → Amino Acid</label>
+      <div class="indent" id="dna2aa-opts">
+        <label><input type="radio" name="conv" value="single" checked> Single strand</label>
+        <label><input type="radio" name="conv" value="double"> Double strand</label>
+        <label style="margin-top:0.4rem"><input type="checkbox" id="codon_usage" checked> Codon usage table</label>
+        <label><input type="checkbox" id="dna2aa_cycle"> Cycle DNA</label>
+        <label><input type="checkbox" id="dna2aa_reverse"> Reverse input (rev-comp)</label>
+        <label><input type="checkbox" id="dna2aa_verbose"> Verbose (all 3 frames)</label>
+      </div>
+    </div>
+
+    <div class="option-group">
+      <div class="option-group-title">About</div>
+      <p style="font-size:0.82rem;color:var(--muted);line-height:1.7">
+        Ported from the original <strong style="color:var(--text)">DNACNV v0.10</strong> CGI program (2000)
+        by Tadashi Nakai.<br><br>
+        Now runs entirely in your browser — no server required.
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<button class="btn-analyze" onclick="analyze()">⟶ Analyze Sequence</button>
+
+<div id="error-div" style="display:none"></div>
+<div id="output-section"></div>
+
+<div class="footer">
+  DNACNV — Original Copyright 2000 Tadashi Nakai &nbsp;|&nbsp; Browser port 2025
+</div>
+
+<script>
+// ─── Genetic code ───────────────────────────────────────────────────────────
+const CODON = {
+  "ttt":"F","ttc":"F","tta":"L","ttg":"L",
+  "ctt":"L","ctc":"L","cta":"L","ctg":"L",
+  "att":"I","atc":"I","ata":"I","atg":"M",
+  "gtt":"V","gtc":"V","gta":"V","gtg":"V",
+  "tct":"S","tcc":"S","tca":"S","tcg":"S",
+  "cct":"P","ccc":"P","cca":"P","ccg":"P",
+  "act":"T","acc":"T","aca":"T","acg":"T",
+  "gct":"A","gcc":"A","gca":"A","gcg":"A",
+  "tat":"Y","tac":"Y","taa":"*","tag":"*",
+  "cat":"H","cac":"H","caa":"Q","cag":"Q",
+  "aat":"N","aac":"N","aaa":"K","aag":"K",
+  "gat":"D","gac":"D","gaa":"E","gag":"E",
+  "tgt":"C","tgc":"C","tga":"*","tgg":"W",
+  "cgt":"R","cgc":"R","cga":"R","cgg":"R",
+  "agt":"S","agc":"S","aga":"R","agg":"R",
+  "ggt":"G","ggc":"G","gga":"G","ggg":"G"
+};
+
+const ONE2THREE = {
+  "A":"Ala","C":"Cys","D":"Asp","E":"Glu",
+  "F":"Phe","G":"Gly","H":"His","I":"Ile",
+  "K":"Lys","L":"Leu","M":"Met","N":"Asn",
+  "P":"Pro","Q":"Gln","R":"Arg","S":"Ser",
+  "T":"Thr","V":"Val","W":"Trp","Y":"Tyr",
+  "X":"Xaa","*":"***"
+};
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function complement(seq) {
+  return seq.replace(/./g, c => ({
+    a:'t',t:'a',g:'c',c:'g',u:'a',A:'T',T:'A',G:'C',C:'G',U:'A'
+  }[c] ?? c));
+}
+
+function normalize(seq) {
+  return seq.toLowerCase().replace(/u/g, 't');
+}
+
+function dnaReverse(seq) {
+  const rev = seq.split('').reverse().join('');
+  return complement(rev);
+}
+
+// ─── Core translation ─────────────────────────────────────────────────────────
+function dna2aa(seq, st, cycle, rev, mode) {
+  let seq1 = rev ? complement(seq) : seq;
+  const len = seq.length;
+  const n = len % 3;
+
+  if (cycle) seq1 += seq1.substring(0, 3);
+  if (n === 0)      seq1 += '   ';
+  else if (n === 1) seq1 += '    ';
+  else              seq1 += '     ';
+
+  const seq2 = normalize(seq1);
+  let seq3 = '';
+  const tabtab = {};
+
+  for (let i = 0; i < len; ) {
+    for (let j = i; j < len; j += 3) {
+      let triplet = seq2.substring(j + st, j + st + 3);
+      if (rev) {
+        triplet = triplet[2] + triplet[1] + triplet[0];
+      }
+      let aa = CODON[triplet];
+      if (aa === undefined) aa = 'X';
+      if (aa !== ' ') {
+        tabtab[triplet] = (tabtab[triplet] || 0) + 1;
+      }
+      if (st === 0)      seq3 += aa + '  ';
+      else if (st === 1) seq3 += ' ' + aa + ' ';
+      else               seq3 += '  ' + aa;
+    }
+    i = len; // mimics original $i=$j after outer loop
+    break;
+  }
+  seq3 = seq3.substring(0, len);
+
+  if (mode === 'table') return tabtab;
+  return seq3;
+}
+
+// ─── Format sequences into columns ──────────────────────────────────────────
+function formatSequences(col, seqs) {
+  // seqs: array of {label, seq, type}  (type: 'dna'|'aa'|'num')
+  let lines = '';
+  const maxLen = Math.max(...seqs.map(s => s.seq.length));
+  let pos = 0;
+
+  for (let i = 0; i < maxLen; i += col) {
+    for (const s of seqs) {
+      const chunk = s.seq.substring(i, i + col);
+      const endPos = pos + chunk.length;
+      const label = s.label ? s.label.padEnd(4) + ' ' : '     ';
+      lines += label + chunk + ' ' + endPos + '\n';
+    }
+    pos += col;
+    lines += '\n';
+  }
+  return lines;
+}
+
+// ─── Codon usage table builder ────────────────────────────────────────────────
+function buildCodonTable(tabtab) {
+  // Calculate total (only real codons, no spaces)
+  let aasum = 0;
+  const bases = ['t','c','a','g'];
+  for (const b1 of bases)
+    for (const b2 of bases)
+      for (const b3 of bases) {
+        const tri = b1 + b3 + b2; // original ordering: tri1+tri3+tri2
+        aasum += (tabtab[tri] || 0);
+      }
+
+  // Build table data: original loop order tri1, tri2(=3rd pos), tri3(=2nd pos)
+  const tableData = [];
+  for (const tri1 of bases) {
+    for (const tri2 of bases) {
+      const row = [];
+      for (const tri3 of bases) {
+        const triplet = tri1 + tri3 + tri2;  // original: "$tri1$tri3$tri2"
+        const n = tabtab[triplet] || 0;
+        const aa = CODON[triplet] || 'X';
+        const pct = aasum > 0 ? (100 * n / aasum) : 0;
+        row.push({ codon: triplet.toUpperCase(), aa, n, pct });
+      }
+      tableData.push(row);
+    }
+  }
+  return { tableData, aasum };
+}
+
+// ─── Main analyze ─────────────────────────────────────────────────────────────
+function analyze() {
+  const rawSeq = document.getElementById('sequence').value;
+  const dna2aaOn = document.getElementById('dna2aa').checked;
+  const convDouble = document.querySelector('input[name="conv"]:checked').value === 'double';
+  const codonUsage = document.getElementById('codon_usage').checked;
+  const cycle = document.getElementById('dna2aa_cycle').checked;
+  const reverse = document.getElementById('dna2aa_reverse').checked;
+  const verbose = document.getElementById('dna2aa_verbose').checked;
+
+  const errDiv = document.getElementById('error-div');
+  const outSec = document.getElementById('output-section');
+  errDiv.style.display = 'none';
+  outSec.style.display = 'none';
+  outSec.innerHTML = '';
+
+  // Parse FASTA
+  const lines = rawSeq.split(/[\r\n]+/);
+  let title = '';
+  let seq1 = '';
+  for (const line of lines) {
+    if (line.startsWith('>')) {
+      title = line.substring(1).trim();
+    } else {
+      seq1 += line;
+    }
+  }
+  seq1 = seq1.replace(/[ \n\r0-9]/g, '');
+
+  if (!seq1) {
+    errDiv.innerHTML = '<div class="error-msg">⚠ Please enter a DNA sequence.</div>';
+    errDiv.style.display = 'block';
+    return;
+  }
+
+  if (reverse) {
+    seq1 = dnaReverse(seq1);
+  }
+
+  const sections = [];
+
+  // Translation
+  if (dna2aaOn) {
+    const str1 = dna2aa(seq1, 0, cycle, false, '');
+    const str2 = dna2aa(seq1, 1, cycle, false, '');
+    const str3 = dna2aa(seq1, 2, cycle, false, '');
+    const com1_aa = dna2aa(seq1, 0, cycle, true, '');
+    const com1_aa2 = dna2aa(seq1, 1, cycle, true, '');
+    const com1_aa3 = dna2aa(seq1, 2, cycle, true, '');
+    const comSeq = complement(seq1);
+
+    let seqRows = [];
+    if (convDouble) {
+      if (verbose) {
+        seqRows = [
+          { label: 'F-3', seq: com1_aa3 },
+          { label: 'F-2', seq: com1_aa2 },
+          { label: 'F-1', seq: com1_aa },
+          { label: 'COM', seq: comSeq },
+          { label: 'DNA', seq: seq1 },
+          { label: 'F+1', seq: str1 },
+          { label: 'F+2', seq: str2 },
+          { label: 'F+3', seq: str3 }
+        ];
+      } else {
+        seqRows = [
+          { label: 'F-1', seq: com1_aa },
+          { label: 'COM', seq: comSeq },
+          { label: 'DNA', seq: seq1 },
+          { label: 'F+1', seq: str1 }
+        ];
+      }
+    } else {
+      if (verbose) {
+        seqRows = [
+          { label: 'DNA', seq: seq1 },
+          { label: 'F+1', seq: str1 },
+          { label: 'F+2', seq: str2 },
+          { label: 'F+3', seq: str3 }
+        ];
+      } else {
+        seqRows = [
+          { label: 'DNA', seq: seq1 },
+          { label: 'F+1', seq: str1 }
+        ];
+      }
+    }
+
+    const formatted = formatSequences(60, seqRows);
+    let titleLine = title ? `> ${title}\n\n` : '';
+    sections.push({
+      header: 'DNA AND AMINO ACID SEQUENCES',
+      content: titleLine + formatted,
+      type: 'seq'
+    });
+  }
+
+  // Codon usage
+  if (codonUsage) {
+    const tabtab = dna2aa(seq1, 0, cycle, false, 'table');
+    const { tableData, aasum } = buildCodonTable(tabtab);
+    sections.push({
+      header: 'CODON USAGE',
+      content: '',
+      type: 'codon',
+      tableData,
+      aasum
+    });
+  }
+
+  // Render
+  outSec.style.display = 'block';
+  for (const sec of sections) {
+    const block = document.createElement('div');
+    block.className = 'result-block';
+
+    const hdr = document.createElement('div');
+    hdr.className = 'result-header';
+    hdr.innerHTML = `<span class="dot"></span>${sec.header}`;
+    block.appendChild(hdr);
+
+    if (sec.type === 'seq') {
+      const pre = document.createElement('pre');
+      pre.className = 'result-pre';
+      pre.textContent = sec.content;
+      block.appendChild(pre);
+    } else if (sec.type === 'codon') {
+      const wrap = document.createElement('div');
+      wrap.className = 'codon-table';
+
+      const info = document.createElement('p');
+      info.style.cssText = 'font-size:0.78rem;color:var(--muted);margin-bottom:0.8rem;font-family:JetBrains Mono,monospace';
+      info.textContent = `Total codons counted: ${sec.aasum}`;
+      wrap.appendChild(info);
+
+      const tbl = document.createElement('table');
+      tbl.className = 'ctable';
+
+      // Header
+      const thead = tbl.createTHead();
+      const hr = thead.insertRow();
+      ['Codon','AA','Count','%', 'Codon','AA','Count','%', 'Codon','AA','Count','%', 'Codon','AA','Count','%'].forEach(h => {
+        const th = document.createElement('th');
+        th.textContent = h;
+        hr.appendChild(th);
+      });
+
+      const tbody = tbl.createTBody();
+      for (const row of sec.tableData) {
+        const tr = tbody.insertRow();
+        for (const cell of row) {
+          const td1 = tr.insertCell(); td1.className = 'codon'; td1.textContent = cell.codon;
+          const td2 = tr.insertCell(); td2.className = 'aa' + (cell.aa === '*' ? ' stop' : '');
+          td2.textContent = ONE2THREE[cell.aa] ?? cell.aa;
+          const td3 = tr.insertCell(); td3.textContent = cell.n;
+          const td4 = tr.insertCell(); td4.textContent = cell.pct.toFixed(2) + '%';
+        }
+      }
+      wrap.appendChild(tbl);
+      block.appendChild(wrap);
+    }
+
+    outSec.appendChild(block);
+  }
+
+  outSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Allow Enter in textarea to not trigger, but Ctrl+Enter to analyze
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') analyze();
+});
+</script>
+</body>
+</html>
